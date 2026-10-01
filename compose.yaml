@@ -1,0 +1,32 @@
+# docker compose up -d
+# docker compose exec hub node src/cli.ts add "my gpu"     -> a pool key, shown once
+services:
+  hub:
+    build: .
+    image: nal-net-selfhost:latest
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    volumes:
+      - hub-data:/data
+    environment:
+      # The address workers and callers use to reach this hub. Required when
+      # the hub sits behind a reverse proxy or is reached by another name than
+      # the one in the Host header.
+      PUBLIC_URL: ""
+      POOL_NAME: "selfhost"
+      # Per-account defaults; a negative number is unlimited, 0 is none.
+      JOBS_PER_MINUTE: "20"
+      JOBS_PER_DAY: "1000"
+      MAX_ACTIVE_JOBS: "4"
+      REQUESTS_PER_MINUTE: "600"
+      # Per-network limits are off (-1). Turn them on only together with
+      # CLIENT_IP_HEADER behind a proxy that overwrites that header.
+      NETWORK_JOBS_PER_MINUTE: "-1"
+      NETWORK_JOBS_PER_DAY: "-1"
+      CLIENT_IP_HEADER: ""
+      MAX_UPLOAD_MB: "4096"
+      KEEP_FINISHED_DAYS: "7"
+
+volumes:
+  hub-data:
