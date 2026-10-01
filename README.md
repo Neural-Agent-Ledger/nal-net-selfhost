@@ -2,6 +2,8 @@
 
 @entry
 
+@decision(2026-10-01: the open hub is its own repository under PolyForm Noncommercial 1.0.0, ported from nal-net-free; billing, routing and payouts stay in the closed nal-net; the unmodified worker joins it through its free-pool slot)
+
 A hub for [NAL NET](https://nal.digital) workers that you run yourself:
 - one process and one SQLite file;
 - no account service, no billing, nothing phoning home.
