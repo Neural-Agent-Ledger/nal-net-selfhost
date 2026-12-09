@@ -63,12 +63,13 @@ export function joinInstructions(publicUrl: string, port: number, key: string): 
     "The pool key above is shown once. To join a worker to this hub, run on the GPU machine:",
     "",
     "  Linux / macOS shell:",
-    `    NAL_NET_FREE_POOL_URL=${url} NAL_NET_FREE_POOL_KEY=${key} python -m worker_agent --free-only`,
+    `    NAL_NET_FREE_POOL_URL=${url} NAL_NET_FREE_POOL_KEY=${key} python launcher.py start-earn`,
     "",
     "  Windows PowerShell:",
-    `    $env:NAL_NET_FREE_POOL_URL="${url}"; $env:NAL_NET_FREE_POOL_KEY="${key}"; python -m worker_agent --free-only`,
+    `    $env:NAL_NET_FREE_POOL_URL="${url}"; $env:NAL_NET_FREE_POOL_KEY="${key}"; python launcher.py start-earn`,
     "",
-    "Drop --free-only to let the worker also serve the public NAL NET network when it has an account there.",
+    "Run it in the worker's folder (github.com/Neural-Agent-Ledger/nal-net-worker, after `python launcher.py install`).",
+    "It starts the engine and the agent together. A worker that is also logged in to NAL NET serves both.",
     publicUrl ? "" : "Replace <this-machine> with the address the GPU machine reaches this hub by, or set PUBLIC_URL.",
   ].join("\n");
 }
