@@ -4,7 +4,7 @@
  * turn on per-network limits behind a proxy.
  */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -82,6 +82,33 @@ describe("the hub is run by its operator", () => {
       } finally {
         await hub.close();
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("prints the exact command that joins a worker with the new key", () => {
+    const dir = mkdtempSync(join(tmpdir(), "nal-hub-join-"));
+    try {
+      const run = (env: Record<string, string>) =>
+        spawnSync(process.execPath, ["src/cli.ts", "add", "box"], {
+          env: { ...process.env, DATA_DIR: dir, ADMIN_TOKEN: "", PUBLIC_URL: "", PORT: "", ...env },
+          encoding: "utf8",
+        });
+      const behindProxy = run({ PUBLIC_URL: "https://hub.example.org" });
+      assert.equal(behindProxy.status, 0, behindProxy.stderr);
+      const key = (JSON.parse(behindProxy.stdout) as { api_key: string }).api_key;
+      assert.match(behindProxy.stderr, new RegExp(`NAL_NET_FREE_POOL_URL=https://hub\\.example\\.org(\\s|$)`, "m"));
+      assert.match(behindProxy.stderr, new RegExp(`NAL_NET_FREE_POOL_KEY=${key}(\\s|$)`, "m"));
+      assert.match(behindProxy.stderr, /python -m worker_agent --free-only/);
+      // Windows users get a line they can paste into PowerShell, too.
+      assert.match(behindProxy.stderr, new RegExp(`\\$env:NAL_NET_FREE_POOL_KEY="${key}"`));
+
+      const bare = run({ PORT: "9123" });
+      assert.match(bare.stderr, /NAL_NET_FREE_POOL_URL=http:\/\/<this-machine>:9123(\s|$)/m, "no PUBLIC_URL: the port is real, the host is a placeholder");
+
+      const list = spawnSync(process.execPath, ["src/cli.ts", "list"], { env: { ...process.env, DATA_DIR: dir }, encoding: "utf8" });
+      assert.equal(list.stderr.includes("worker_agent"), false, "only a new key gets join instructions");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

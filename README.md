@@ -27,9 +27,22 @@ non-commercial purpose, under the [PolyForm Noncommercial License 1.0.0](LICENSE
 Selling access to it, or to work done through it, needs a separate licence.
 See [Licence](#licence) below.
 
+**Пошаговая инструкция на русском: [docs/GUIDE.ru.md](docs/GUIDE.ru.md).**
+The worker lives in [Neural-Agent-Ledger/nal-net-worker](https://github.com/Neural-Agent-Ledger/nal-net-worker).
+
 ## Quick start
 
-With Docker:
+With the published image:
+
+```bash
+docker run -d --name nal-hub --restart unless-stopped \
+  -p 8787:8787 -v nal-hub-data:/data \
+  ghcr.io/neural-agent-ledger/nal-net-selfhost:latest
+docker exec nal-hub node src/cli.ts add "my gpu"
+# -> the pool key (shown once) and the exact command that joins a worker with it
+```
+
+With Docker Compose, from this repository:
 
 ```bash
 docker compose up -d
@@ -47,14 +60,20 @@ DATA_DIR=./data node src/cli.ts add "my gpu"
 
 ## Connect a worker
 
-On the GPU machine, with the NAL NET worker installed:
+On the GPU machine (NVIDIA, Windows or Linux):
 
 ```bash
+git clone https://github.com/Neural-Agent-Ledger/nal-net-worker
+cd nal-net-worker
+python launcher.py install                    # the WanGP engine, PyTorch and CUDA; once
 export NAL_NET_FREE_POOL_URL=http://your-hub:8787
 export NAL_NET_FREE_POOL_KEY=nfp_...          # from `cli.ts add`
-python -m worker_agent --free-only            # only your hub
-# or without --free-only: the NAL NET network first, your hub when it is idle
+python launcher.py start-earn                 # engine + agent; no NAL account needed
 ```
+
+`cli.ts add` prints these two variables already filled in, for a POSIX shell
+and for PowerShell. With a NAL account logged in as well, the worker serves the
+NAL NET network first and your hub when it is idle.
 
 The worker registers the models it can run, waits for work and uploads results to the hub. The worker's UI calls this source "the free pool": this hub is in that slot.
 

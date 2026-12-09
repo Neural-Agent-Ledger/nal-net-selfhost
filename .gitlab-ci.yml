@@ -1,0 +1,11 @@
+# The same gate as .github/workflows/test.yml: a real server, real SQLite, real files.
+stages: [test]
+
+test:
+  stage: test
+  image: node:24-alpine
+  script:
+    - node --version
+    - npm ci
+    - npm run typecheck
+    - npm test

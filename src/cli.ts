@@ -50,6 +50,29 @@ function parseFlags(args: string[]): Record<string, unknown> {
   return out;
 }
 
+/**
+ * What the operator pastes on the GPU machine. Without PUBLIC_URL the hub does
+ * not know the name other machines reach it by, so the host is a visible
+ * placeholder rather than a guess like localhost, which would be wrong on
+ * every machine but this one.
+ */
+export function joinInstructions(publicUrl: string, port: number, key: string): string {
+  const url = publicUrl || `http://<this-machine>:${port}`;
+  return [
+    "",
+    "The pool key above is shown once. To join a worker to this hub, run on the GPU machine:",
+    "",
+    "  Linux / macOS shell:",
+    `    NAL_NET_FREE_POOL_URL=${url} NAL_NET_FREE_POOL_KEY=${key} python -m worker_agent --free-only`,
+    "",
+    "  Windows PowerShell:",
+    `    $env:NAL_NET_FREE_POOL_URL="${url}"; $env:NAL_NET_FREE_POOL_KEY="${key}"; python -m worker_agent --free-only`,
+    "",
+    "Drop --free-only to let the worker also serve the public NAL NET network when it has an account there.",
+    publicUrl ? "" : "Replace <this-machine> with the address the GPU machine reaches this hub by, or set PUBLIC_URL.",
+  ].join("\n");
+}
+
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
   const config = loadConfig();
@@ -70,8 +93,8 @@ function main(argv: string[]): number {
       return 2;
     }
     console.log(JSON.stringify(out, null, 2));
-    if (out && typeof out === "object" && "api_key" in out && out.api_key) {
-      console.error("\nThe pool key above is shown once. Give it to the worker as NAL_NET_FREE_POOL_KEY.");
+    if (out && typeof out === "object" && "api_key" in out && typeof out.api_key === "string") {
+      console.error(joinInstructions(config.publicUrl, config.port, out.api_key));
     }
     return 0;
   } catch (err) {
